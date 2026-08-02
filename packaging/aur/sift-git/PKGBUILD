@@ -6,7 +6,7 @@ pkgver=0.1.0.r0.g0000000
 pkgrel=1
 pkgdesc='Organize a music folder into a Jellyfin library and move it to a server (git)'
 arch=('x86_64' 'aarch64')
-url='https://github.com/OWNER/sift'
+url='https://github.com/basil-squared/sift'
 license=('AGPL-3.0-only')
 
 depends=(

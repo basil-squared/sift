@@ -80,9 +80,18 @@ after a real lookup.
 
 ## Releasing
 
-Versions live in four files and must agree; CI fails if they don't.
-`./packaging/bump-version.sh 0.2.0` updates all of them. See
-[packaging/README.md](packaging/README.md) for the rest.
+Bump the version and push to `main`. If CI passes, the tag and the draft
+release are created automatically:
+
+```sh
+./packaging/bump-version.sh 0.2.0
+git commit -am "Release 0.2.0"
+git push
+```
+
+Versions live in four files and must agree — the bump script handles all of
+them, and both CI and the tagging job refuse to proceed if they've drifted. See
+[packaging/README.md](packaging/README.md).
 
 ## Style
 

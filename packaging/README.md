@@ -2,22 +2,50 @@
 
 ## Cutting a release
 
-1. Update `CHANGELOG.md`.
-2. Bump the version in **three** places — they must agree or the AUR packages
-   install a binary that reports the wrong version:
-   - `Cargo.toml` (`workspace.package.version`)
-   - `package.json`
-   - `src-tauri/tauri.conf.json`
-3. Commit, tag, push:
-   ```sh
-   ./packaging/bump-version.sh 0.2.0
-   git commit -am "Release 0.2.0"
-   git tag -a v0.2.0 -m "Sift 0.2.0"
-   git push && git push --tags
-   ```
-4. The release workflow builds Linux, Windows, and both macOS architectures,
-   then opens a **draft** release. Check the artifacts, then publish.
-5. Update the AUR packages (below).
+Tagging is automatic. Bump the version, push to `main`, and the rest happens:
+
+```sh
+./packaging/bump-version.sh 0.2.0
+# edit CHANGELOG.md
+git commit -am "Release 0.2.0"
+git push
+```
+
+Then:
+
+1. **CI runs.** Format, clippy, tests, frontend checks, live transfer tests
+   against a real sshd, and a PKGBUILD lint.
+2. **If CI passes**, `tag.yml` reads the version out of `Cargo.toml`. If no
+   `v0.2.0` tag exists yet, it creates and pushes an annotated one.
+3. **The release build runs** across Linux, Windows, and both macOS
+   architectures, and opens a **draft** release.
+4. **You review the artifacts and publish.** This step is deliberately manual —
+   everything up to it is reversible, and publishing isn't.
+5. **Update the AUR packages** (below).
+
+Pushing to `main` without changing the version does nothing: the tag already
+exists, the job reports "no new tag", and no release is built.
+
+### Why it's built this way
+
+**Tagging is triggered by CI succeeding, not by the push itself.** A tag is what
+people install from, so tagging a commit whose tests failed would produce a
+release nobody can trust.
+
+**`tag.yml` calls `release.yml` directly rather than letting the tag push
+trigger it.** Pushes made with `GITHUB_TOKEN` deliberately do not fire other
+workflows — that's GitHub's recursion guard. A tag created by a workflow would
+otherwise sit there and never build anything. Calling the reusable workflow
+sidesteps it without needing a personal access token in secrets.
+
+**The version is verified across all four files before tagging**, so a tag can
+never point at a tree where `Cargo.toml` and `tauri.conf.json` disagree.
+
+### Building a tag by hand
+
+If you need to rebuild an existing tag — a failed runner, a flaky upload — use
+the Release workflow's **Run workflow** button and give it the tag name. It
+checks out that tag explicitly rather than whatever `main` currently is.
 
 ## AUR
 

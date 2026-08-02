@@ -1,0 +1,108 @@
+name: Tag
+
+# Tags a release automatically when the version in Cargo.toml changes.
+#
+# Two constraints shape this:
+#
+# 1. It runs on `workflow_run` after CI succeeds, not on `push` to main.
+#    Tagging a commit whose tests failed would produce a release nobody can
+#    trust, and the tag is the thing users install from.
+#
+# 2. It calls release.yml directly rather than relying on the tag push to
+#    trigger it. Pushes made with GITHUB_TOKEN deliberately do not fire other
+#    workflows — that's GitHub's recursion guard. A tag created here would sit
+#    there and never build. Calling the reusable workflow sidesteps that
+#    without needing a personal access token.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  tag:
+    name: Create tag
+    # Only on a green CI run. A manual dispatch skips the conclusion check.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # workflow_run checks out the default branch by default, which may
+          # have moved on. Pin to the exact commit CI actually tested.
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(grep -A5 '^\[workspace.package\]' Cargo.toml \
+            | grep -m1 '^version' | cut -d'"' -f2)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Cargo.toml version is not a plain semver: '$version'" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version in tree: $version"
+
+      # The other three files are checked by CI too, but re-checking here means
+      # a tag can never be created against an inconsistent tree.
+      - name: Verify versions agree
+        run: |
+          v='${{ steps.version.outputs.version }}'
+          npm_v=$(grep -m1 '"version"' package.json | cut -d'"' -f4)
+          tauri_v=$(grep -m1 '"version"' src-tauri/tauri.conf.json | cut -d'"' -f4)
+          pkg_v=$(grep -m1 '^pkgver=' packaging/aur/sift/PKGBUILD | cut -d= -f2)
+          echo "cargo=$v npm=$npm_v tauri=$tauri_v pkgbuild=$pkg_v"
+          test "$v" = "$npm_v" && test "$v" = "$tauri_v" && test "$v" = "$pkg_v"
+
+      - name: Create tag if the version is new
+        id: tag
+        run: |
+          v='v${{ steps.version.outputs.version }}'
+
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "$v already exists — nothing to do."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Annotated, so `git describe` in the sift-git PKGBUILD sees it.
+          git tag -a "$v" -m "Sift ${v#v}"
+          git push origin "$v"
+
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "Tagged $v"
+
+      - name: Summary
+        run: |
+          if [[ '${{ steps.tag.outputs.created }}' == 'true' ]]; then
+            echo "### Tagged v${{ steps.version.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "Release build started. It will open a **draft** release." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### No new tag" >> "$GITHUB_STEP_SUMMARY"
+            echo "Version v${{ steps.version.outputs.version }} is already tagged." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  release:
+    name: Release
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: v${{ needs.tag.outputs.version }}
+    secrets: inherit

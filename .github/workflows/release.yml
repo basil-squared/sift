@@ -1,11 +1,30 @@
 name: Release
 
-# Tagging is the trigger: `git tag v0.1.0 && git push --tags`.
+# Three ways in:
+#   - a tag pushed by hand
+#   - called by tag.yml after it creates one automatically
+#   - manually, against an existing tag
+#
 # Cross-compiling Tauri isn't practical, so each platform builds on itself.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+# When called by tag.yml, github.ref_name is the caller's branch, not the tag —
+# so the tag has to come from the input and be checked out explicitly.
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -29,6 +48,8 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
 
       - uses: actions/setup-node@v4
         with:
@@ -59,8 +80,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "Sift ${{ github.ref_name }}"
+          tagName: ${{ env.TAG }}
+          releaseName: "Sift ${{ env.TAG }}"
           releaseBody: |
             See CHANGELOG.md for what changed.
 

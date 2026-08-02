@@ -12,11 +12,8 @@ of a forensic investigation.
 Built for [Jellyfin](https://jellyfin.org/) libraries, but the output is just
 `Artist/Album (Year)/01 Track.flac`, which everything reads.
 
-[![CI](https://github.com/OWNER/sift/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/sift/actions/workflows/ci.yml)
+[![CI](https://github.com/basil-squared/sift/actions/workflows/ci.yml/badge.svg)](https://github.com/basil-squared/sift/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-
-> Replace `OWNER` in the badge URLs above with your GitHub username after
-> pushing, and delete this note.
 
 ## Why not beets
 

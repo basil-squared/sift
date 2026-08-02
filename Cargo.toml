@@ -6,7 +6,7 @@ resolver = "2"
 version = "0.1.0"
 edition = "2021"
 license = "AGPL-3.0-only"
-repository = "https://github.com/OWNER/sift"
+repository = "https://github.com/basil-squared/sift"
 description = "Organize a music folder into a Jellyfin library and move it to a server"
 
 [workspace.dependencies]

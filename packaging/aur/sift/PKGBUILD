@@ -5,7 +5,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Organize a music folder into a Jellyfin library and move it to a server'
 arch=('x86_64' 'aarch64')
-url='https://github.com/OWNER/sift'
+url='https://github.com/basil-squared/sift'
 license=('AGPL-3.0-only')
 
 # webkit2gtk-4.1 and gtk3 are the webview; libayatana-appindicator is pulled in
