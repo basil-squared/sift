@@ -1,0 +1,49 @@
+name: Bug report
+description: Something behaved wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If this involves files that went missing or landed wrong, please say so
+        up front — data-loss bugs get looked at first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Opened a folder containing…
+        2. Pressed…
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Your OS and Sift version
+      placeholder: "Windows 11, Sift 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server OS and filesystem
+      placeholder: "Debian 12 LXC, ext4"
+  - type: dropdown
+    id: compression
+    attributes:
+      label: Compression setting
+      options: ["Off", "Best lossless", "Some lossy", "Minimal space", "Not sure"]
+  - type: textarea
+    id: names
+    attributes:
+      label: Any unusual characters in the affected album or artist names?
+      description: >
+        Slashes, backslashes, apostrophes, non-Latin scripts, very long names.
+        This is a common cause and easy to overlook.

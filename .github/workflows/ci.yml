@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push to the same branch cancels the old run — no point burning
+# minutes on a commit nobody is looking at any more.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tauri needs the system webview even to type-check the crate that
+      # links it, so these are required for `cargo clippy`, not just builds.
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets
+
+      # The ignored tests need a live SSH server; see the `live` job.
+      - run: cargo test --workspace
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check "src/**/*.{ts,svelte,css}"
+      - run: npx svelte-check --tsconfig ./tsconfig.json
+      - run: npx vite build
+
+  live:
+    name: Live transfer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev ffmpeg
+
+      # These tests are the only thing that exercises the real transport:
+      # tar streaming, server-side verification, resume, undo, cancellation.
+      # Skipping them would leave the most failure-prone code untested.
+      - name: Start a local SSH server
+        run: |
+          sudo mkdir -p /run/sshd
+          sudo ssh-keygen -A
+          ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 -q
+          cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys
+          printf 'Port 2222\nPubkeyAuthentication yes\n' | sudo tee /etc/ssh/sshd_config.d/test.conf
+          sudo /usr/sbin/sshd -e
+          sleep 2
+          ssh -o StrictHostKeyChecking=no -p 2222 "$USER@127.0.0.1" 'echo ssh ok'
+
+      - name: Build audio fixtures
+        run: |
+          mkdir -p /tmp/mtest/"Test Artist - Test Album"
+          ffmpeg -f lavfi -i "anoisesrc=d=3:c=pink" -y /tmp/base.wav -loglevel error
+          for i in 1 2; do
+            for d in 1 2; do
+              ffmpeg -i /tmp/base.wav -c:a flac -y \
+                -metadata title="Track D$d-$i" -metadata artist="Test Artist" \
+                -metadata album_artist="Test Artist" -metadata album="Test Album" \
+                -metadata date="2020" -metadata track="$i/2" -metadata disc="$d/2" \
+                "/tmp/mtest/Test Artist - Test Album/d$d-$i.flac" -loglevel error
+            done
+          done
+          mkdir -p /tmp/mtest/comp
+          for i in 1 2; do
+            ffmpeg -i /tmp/base.wav -c:a libmp3lame -y \
+              -metadata title="Comp $i" -metadata artist="Artist $i" \
+              -metadata album_artist="Various Artists" -metadata album="A Mix" \
+              -metadata date="2015" -metadata track="$i" /tmp/mtest/comp/c$i.mp3 -loglevel error
+          done
+          cp -r /tmp/mtest /tmp/mtest-undo
+          cp -r /tmp/mtest /tmp/mtest-corrupt
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run live transfer tests
+        env:
+          SIFT_TEST_HOST: 127.0.0.1
+          SIFT_TEST_PORT: "2222"
+        run: |
+          export SIFT_TEST_USER="$USER"
+          cargo test -p sift-transfer --test live_transfer -- --ignored --nocapture

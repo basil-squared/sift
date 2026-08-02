@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The problem, not the solution. Solutions are easier to judge with the problem stated.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you had in mind
+  - type: markdown
+    attributes:
+      value: |
+        Two things Sift deliberately doesn't do, so you know before asking:
+        it never writes tags back to your audio files, and it doesn't download
+        music from anywhere.
