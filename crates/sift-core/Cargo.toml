@@ -8,7 +8,7 @@ license.workspace = true
 serde = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
-lofty = "0.22"
+lofty = "0.24"
 walkdir = "2"
 unicode-normalization = "0.1"
 deunicode = "1"
