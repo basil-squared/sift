@@ -1,0 +1,4 @@
+[toolchain]
+# Pinned so CI and local builds agree. Bump deliberately, not by drift.
+channel = "stable"
+components = ["rustfmt", "clippy"]

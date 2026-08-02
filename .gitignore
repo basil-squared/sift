@@ -1,0 +1,21 @@
+# Rust
+/target
+/src-tauri/target
+
+# Node
+/node_modules
+/dist
+.vite
+
+# Tauri generated
+/src-tauri/gen
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local config that shouldn't be shared
+*.local
