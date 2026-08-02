@@ -35,7 +35,7 @@ jobs:
       created: ${{ steps.tag.outputs.created }}
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # workflow_run checks out the default branch by default, which may
           # have moved on. Pin to the exact commit CI actually tested.
