@@ -16,10 +16,10 @@ russh-sftp = "2.0"
 russh-keys = "0.49"
 sha2 = "0.10"
 tar = "0.4"
-dirs = "5"
+dirs = "6"
 async-trait = "0.1"
 chrono = { version = "0.4", features = ["serde"] }
 
 [dev-dependencies]
-dirs = "5"
+dirs = "6"
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "fs", "io-util", "time"] }
