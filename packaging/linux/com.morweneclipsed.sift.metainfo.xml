@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.morweneclipsed.sift</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>Sift</name>
+  <summary>Organize a music folder and move it to a media server</summary>
+  <description>
+    <p>
+      Sift reads the tags already present in your music files, shows the library
+      it would build on a remote server, and lets you correct anything it got
+      wrong before a single byte moves. It never rewrites your audio files.
+    </p>
+    <p>
+      Transfers stream over SSH and are verified by the server against its own
+      disk before anything enters the library. Interrupted runs resume, and
+      every move is undoable.
+    </p>
+  </description>
+  <launchable type="desktop-id">sift.desktop</launchable>
+  <url type="homepage">https://github.com/OWNER/sift</url>
+  <url type="bugtracker">https://github.com/OWNER/sift/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-08-02"/>
+  </releases>
+</component>

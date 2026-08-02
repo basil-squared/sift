@@ -1,0 +1,87 @@
+# Maintainer: Morwen <morwen@morweneclipsed.com>
+
+pkgname=sift
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Organize a music folder into a Jellyfin library and move it to a server'
+arch=('x86_64' 'aarch64')
+url='https://github.com/OWNER/sift'
+license=('AGPL-3.0-only')
+
+# webkit2gtk-4.1 and gtk3 are the webview; libayatana-appindicator is pulled in
+# by Tauri's build even when no tray icon is used. openssh provides the client
+# binaries some setups rely on, but the transfer itself uses russh in-process.
+depends=(
+  'webkit2gtk-4.1'
+  'gtk3'
+  'libayatana-appindicator'
+  'librsvg'
+  'hicolor-icon-theme'
+)
+makedepends=(
+  'rust'
+  'nodejs'
+  'npm'
+  'pkgconf'
+  'git'
+)
+optdepends=(
+  'ffmpeg: re-encoding to FLAC or Opus before upload'
+  'tailscale: reaching a server that is not on the local network'
+)
+
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+
+  # npm needs the network here. makepkg permits it in prepare(); it cannot
+  # happen in build(), which is expected to work offline.
+  npm ci
+
+  # Vendor the Rust dependencies so build() is genuinely offline and
+  # reproducible from the committed Cargo.lock.
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # Arch's makepkg sets these; honouring them keeps the build consistent with
+  # the rest of the system's hardening flags.
+  export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$srcdir=/"
+
+  # No explicit `npm run build` here: tauri.conf.json's beforeBuildCommand
+  # already runs it, and doing it twice doubles the frontend build.
+  # --no-bundle: build the executable but skip Tauri's bundler. Arch does not
+  # a .deb or an AppImage — the PKGBUILD installs the binary itself.
+  npx tauri build --no-bundle -- --frozen
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+
+  install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+
+  install -Dm644 packaging/linux/sift.desktop \
+    "$pkgdir/usr/share/applications/sift.desktop"
+  install -Dm644 packaging/linux/com.morweneclipsed.sift.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/com.morweneclipsed.sift.metainfo.xml"
+
+  # Icon basename must match the desktop file's Icon= key, not the app name.
+  for size in 32 64 128; do
+    install -Dm644 "src-tauri/icons/${size}x${size}.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/com.morweneclipsed.sift.png"
+  done
+  install -Dm644 src-tauri/icons/128x128@2x.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/com.morweneclipsed.sift.png"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 SETUP-FOR-HUMANS.md "$pkgdir/usr/share/doc/$pkgname/SETUP-FOR-HUMANS.md"
+  install -Dm755 sift-server-setup.sh "$pkgdir/usr/share/$pkgname/sift-server-setup.sh"
+}

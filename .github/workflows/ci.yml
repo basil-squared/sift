@@ -119,3 +119,34 @@ jobs:
         run: |
           export SIFT_TEST_USER="$USER"
           cargo test -p sift-transfer --test live_transfer -- --ignored --nocapture
+
+  packaging:
+    name: Packaging
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install linters
+        run: pacman -Sy --noconfirm namcap git
+
+      # namcap can't run as root and refuses to lint without a build user.
+      - name: Lint PKGBUILDs
+        run: |
+          useradd -m builder
+          chown -R builder .
+          for p in packaging/aur/*/PKGBUILD; do
+            echo "== $p"
+            su builder -c "namcap '$p'"
+          done
+
+      # A version mismatch between these ships a binary reporting one version
+      # and an AUR package installing it as another.
+      - name: Check versions agree
+        run: |
+          cargo_v=$(grep -A5 '^\[workspace.package\]' Cargo.toml | grep -m1 '^version' | cut -d'"' -f2)
+          npm_v=$(grep -m1 '"version"' package.json | cut -d'"' -f4)
+          tauri_v=$(grep -m1 '"version"' src-tauri/tauri.conf.json | cut -d'"' -f4)
+          pkg_v=$(grep -m1 '^pkgver=' packaging/aur/sift/PKGBUILD | cut -d= -f2)
+          echo "cargo=$cargo_v npm=$npm_v tauri=$tauri_v pkgbuild=$pkg_v"
+          test "$cargo_v" = "$npm_v" && test "$cargo_v" = "$tauri_v" && test "$cargo_v" = "$pkg_v"

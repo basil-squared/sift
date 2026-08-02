@@ -41,5 +41,6 @@
       "nsis",
       "dmg"
     ]
-  }
+  },
+  "mainBinaryName": "sift"
 }

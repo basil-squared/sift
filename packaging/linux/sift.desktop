@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sift
+GenericName=Music library organizer
+Comment=Organize a music folder and move it to a media server
+Exec=sift %F
+Icon=com.morweneclipsed.sift
+Terminal=false
+Categories=AudioVideo;Audio;Utility;FileTools;
+Keywords=music;jellyfin;library;tags;flac;organize;
+StartupWMClass=Sift

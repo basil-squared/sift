@@ -1,0 +1,46 @@
+# Maintainer: Morwen <morwen@morweneclipsed.com>
+
+pkgname=sift-bin
+_pkgname=sift
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Organize a music folder into a Jellyfin library and move it to a server (binary release)'
+arch=('x86_64')
+url='https://github.com/OWNER/sift'
+license=('AGPL-3.0-only')
+
+depends=(
+  'webkit2gtk-4.1'
+  'gtk3'
+  'libayatana-appindicator'
+  'librsvg'
+  'hicolor-icon-theme'
+)
+optdepends=(
+  'ffmpeg: re-encoding to FLAC or Opus before upload'
+  'tailscale: reaching a server that is not on the local network'
+)
+provides=("$_pkgname=$pkgver")
+conflicts=("$_pkgname" "$_pkgname-git")
+
+# Repackaged from the .deb rather than the AppImage: the deb is a plain ar
+# archive of real files, so extraction needs no FUSE and no runtime shim.
+source=("$_pkgname-$pkgver.deb::$url/releases/download/v$pkgver/Sift_${pkgver}_amd64.deb")
+sha256sums=('SKIP')
+
+package() {
+  # Two-stage: outer ar, inner tar. bsdtar handles both.
+  bsdtar -xf data.tar.gz -C "$pkgdir"
+
+  # The deb installs to /usr/bin and /usr/share already; only the icon naming
+  # differs, since Tauri names icons after the product rather than the app ID.
+  if [[ -d "$pkgdir/usr/share/icons/hicolor" ]]; then
+    while IFS= read -r -d '' icon; do
+      dir="$(dirname "$icon")"
+      [[ -e "$dir/com.morweneclipsed.sift.png" ]] || cp "$icon" "$dir/com.morweneclipsed.sift.png"
+    done < <(find "$pkgdir/usr/share/icons/hicolor" -name 'sift.png' -print0)
+  fi
+
+  install -Dm644 "$pkgdir/usr/share/doc/$_pkgname/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE" 2>/dev/null || true
+}

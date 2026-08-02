@@ -53,6 +53,16 @@ decide.
 
 ## Installing
 
+### Arch Linux
+
+```sh
+paru -S sift        # builds from the tagged release
+paru -S sift-bin    # prebuilt, no Rust toolchain needed
+paru -S sift-git    # tracks main
+```
+
+### Everything else
+
 Grab a build from [Releases](../../releases). Binaries are unsigned, so:
 
 - **Windows** — SmartScreen will warn. "More info" → "Run anyway".
@@ -145,6 +155,11 @@ one and then delete the original — and undo would restore the lossy file.
 **Compression numbers are measured**, on realistic audio starting from FLAC at
 its default level: FLAC -8 gives 99%, Opus 160k gives 15%, Opus 96k gives 9%.
 The "FLAC halves your files" figure everyone quotes is versus WAV.
+
+## Packaging
+
+`packaging/` holds the AUR PKGBUILDs, the desktop entry, AppStream metadata,
+and the release process. See [packaging/README.md](packaging/README.md).
 
 ## Known gaps
 

@@ -78,6 +78,12 @@ after a real lookup.
 
 **Lossy compression and `delete_source` must stay mutually exclusive.**
 
+## Releasing
+
+Versions live in four files and must agree; CI fails if they don't.
+`./packaging/bump-version.sh 0.2.0` updates all of them. See
+[packaging/README.md](packaging/README.md) for the rest.
+
 ## Style
 
 Comments explain *why*, not *what*. If a comment restates the code, delete it.
