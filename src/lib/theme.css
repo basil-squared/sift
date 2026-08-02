@@ -1,0 +1,134 @@
+/* Void terminal. Black ground, purple structure, magenta for what needs you,
+   cyan for what's resolved. Three signal colors and nothing else, so a glance
+   at the tree reads as state rather than decoration. */
+
+:root {
+  --void-0: #07060b;
+  --void-1: #0e0b16;
+  --void-2: #161022;
+  --void-3: #1f1730;
+
+  --line: #2a1f42;
+  --line-hot: #3d2d5e;
+
+  --purple: #7b3ff2;
+  --purple-dim: #4a2691;
+  --magenta: #ff2e97;
+  --magenta-dim: #7a1449;
+  --cyan: #22e0ff;
+  --cyan-dim: #0d5c6b;
+  --amber: #ffb020;
+
+  --fg: #e6dcff;
+  --fg-dim: #9c8fc4;
+  --fg-faint: #5f5580;
+
+  --mono:
+    "JetBrains Mono", "Berkeley Mono", ui-monospace, "SFMono-Regular", monospace;
+  --sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --r: 3px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--void-0);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 13px;
+  /* The window is a tool, not a document. Nothing scrolls but the panes. */
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line-hot);
+  border-radius: var(--r);
+  padding: 5px 10px;
+  cursor: pointer;
+  transition:
+    border-color 90ms linear,
+    background 90ms linear;
+}
+
+button:hover {
+  border-color: var(--purple);
+  background: var(--void-3);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan-dim);
+}
+
+button.go {
+  border-color: var(--magenta-dim);
+  color: var(--magenta);
+}
+
+button.go:hover {
+  border-color: var(--magenta);
+  background: #1a0a14;
+}
+
+input[type="text"],
+input[type="number"] {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--fg);
+  background: var(--void-0);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 5px 8px;
+  width: 100%;
+}
+
+input::placeholder {
+  color: var(--fg-faint);
+}
+
+/* Scrollbars are part of the aesthetic here — the default ones break it. */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--void-0);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--purple-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
