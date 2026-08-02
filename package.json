@@ -23,7 +23,7 @@
     "svelte": "^5",
     "svelte-check": "^4",
     "typescript": "^5.6",
-    "vite": "^6"
+    "vite": "^8"
   },
   "description": "Organize a music folder into a Jellyfin library and move it to a server",
   "license": "AGPL-3.0-only",
